@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// AWG n (4/0 = -3): d = 0.127 mm * 92^((36 - n) / 39)
+function awgName(n) { return n > 0 ? String(n) : (1 - n) + '/0'; }
+function awgDia(n) { return 0.127 * Math.pow(92, (36 - n) / 39); }
+
+// Chassis wiring (single conductor in free air, short runs). Rule-of-thumb values widely
+// reproduced from the PowerStream / "Handbook of Electronic Tables" chart; not a code ampacity.
+const CHASSIS = {'-3':380,'-2':328,'-1':283,0:245,1:211,2:181,3:158,4:135,5:118,6:101,7:89,8:73,9:64,10:55,
+	11:47,12:41,13:35,14:32,15:28,16:22,17:19,18:16,19:14,20:11,21:9,22:7,23:4.7,24:3.5,25:2.7,26:2.2,27:1.7,28:1.4,29:1.2,30:0.86};
+// NEC Table 310.16, copper, 60/75/90 °C insulation (not more than 3 current-carrying conductors in raceway/cable).
+const NEC = {18:[null,null,14],16:[null,null,18],14:[15,20,25],12:[20,25,30],10:[30,35,40],8:[40,50,55],6:[55,65,75],
+	4:[70,85,95],3:[85,100,115],2:[95,115,130],1:[110,130,145],0:[125,150,170],'-1':[145,175,195],'-2':[165,200,225],'-3':[195,230,260]};
+const METRIC_MM2 = [0.05,0.08,0.14,0.25,0.34,0.5,0.75,1,1.5,2.5,4,6,10,16,25,35,50,70,95,120];
+
+const RHO_CU = 0.017241;  // ohm-mm^2/m, annealed copper at 20 °C
+
+const AWG = [];
+for (let n = -3; n <= 40; n++) {
+	const d = awgDia(n), A = Math.PI / 4 * d * d;
+	const nec = NEC[n] || [null, null, null];
+	AWG.push([awgName(n), d, A, d * d / (0.0254 * 0.0254), 1000 * RHO_CU / A, CHASSIS[n] === undefined ? null : CHASSIS[n], nec[0], nec[1], nec[2], n]);
+}
+
+// ---- Insulated OD ----
+// SAE J1128 automotive (XLPE, 125 °C): [min, max] OD in mm, per IEWC spec sheet
+// (SAE J1128 10/2005 / CAT 1E815). null min = only a max given.
+const J1128 = {
+	20: {TXL: [1.70, 1.90], GXL: [null, 2.35], SXL: [null, 2.80]},
+	18: {TXL: [2.00, 2.20], GXL: [2.25, 2.50], SXL: [2.55, 2.85]},
+	16: {TXL: [2.25, 2.40], GXL: [2.70, 2.90], SXL: [2.90, 3.25]},
+	14: {TXL: [2.55, 2.70], GXL: [3.00, 3.20], SXL: [3.45, 3.80]},
+	12: {TXL: [3.15, 3.30], GXL: [3.50, 3.80], SXL: [4.00, 4.40]},
+	10: {TXL: [3.70, 4.00], GXL: [4.40, 4.70], SXL: [4.50, 5.20]},
+	8:  {TXL: [4.60, 4.90], GXL: [5.15, 5.75], SXL: [5.45, 6.00]},
+};
+// UL hookup wire, PVC: approximate OD = stranded conductor (~1.15 x solid dia) + 2 x nominal wall.
+const UL = {
+	UL1007: {wall: 0.016 * 25.4, min: 16, max: 30},   // 300 V, 1/64" wall
+	UL1015: {wall: 0.031 * 25.4, min: 10, max: 28},   // 600 V, 1/32" wall
+};
+const STRAND = 1.15;
+
+const INSUL = [];
+for (let n = 8; n <= 30; n += 2) {
+	const d = awgDia(n), j = J1128[n] || {};
+	const ul = function(u) { return (n >= UL[u].min && n <= UL[u].max) ? STRAND * d + 2 * UL[u].wall : null; };
+	INSUL.push([String(n), STRAND * d, j.TXL || null, j.GXL || null, j.SXL || null, ul('UL1007'), ul('UL1015')]);
+}
+
+function range(v) {
+	if (!v) return '&mdash;';
+	return (v[0] === null ? '&le; ' : REF_fmt(v[0], 'len') + '&ndash;') + REF_fmt(v[1], 'len');
+}
+
+function render() {
+	const q = parseFloat(document.getElementById('lookup_mm2').value);
+	const k = REF_nearest(AWG.map(function(r) { return r[2]; }), q);
+	const near = k < 0 ? null : AWG[k];
+
+	REF_table('awg_table', [
+		{label: 'AWG', cls: 'key'},
+		{label: 'Dia.', kind: 'len'},
+		{label: 'Area<br><span class="refunit">[mm²]</span>', fmt: function(v) { return REF_sig(v, 3); }},
+		{label: 'Area<br><span class="refunit">[cmil]</span>', fmt: function(v) { return v >= 1000 ? Math.round(v).toLocaleString() : REF_sig(v, 3); }},
+		{label: 'Nearest<br><span class="refunit">[mm²]</span>', cls: 'sub', get: function(r) {
+			const i = REF_nearest(METRIC_MM2, r[2]);
+			const m = METRIC_MM2[i];
+			return (Math.abs(m - r[2]) / r[2] < 0.25) ? String(m) : null;
+		}},
+		{label: 'Resistance', kind: 'res', idx: 4},
+		{label: 'Chassis', group: 'Ampacity [A]', idx: 5},
+		{label: '60 °C', group: 'NEC 310.16 [A]', idx: 6},
+		{label: '75 °C', group: 'NEC 310.16 [A]', idx: 7},
+		{label: '90 °C', group: 'NEC 310.16 [A]', idx: 8},
+	], AWG, {
+		filter: function(r) { return r[9] <= 30 || document.getElementById('fine').value === 'all'; },
+		rowClass: function(r) { return r === near ? 'near' : ''; },
+	});
+
+	const R = function(label, idx) { return {label: label + '<br><span class="refunit">' + REF_unit('len') + '</span>', group: 'SAE J1128 (min&ndash;max)', fmt: function(v, r) { return range(r[idx]); }}; };
+	REF_table('insul_table', [
+		{label: 'AWG', cls: 'key'},
+		{label: 'Conductor ≈', kind: 'len', cls: 'dim'},
+		R('TXL', 2), R('GXL', 3), R('SXL', 4),
+		{label: 'UL1007 ≈', kind: 'len', group: 'UL Hookup (PVC)'},
+		{label: 'UL1015 ≈', kind: 'len', group: 'UL Hookup (PVC)'},
+	], INSUL);
+}
+</script>
+
+<html>
+<body onload="REF_onload(render)">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Wire Gauge (AWG)</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint odd reflookup">
+		<select id="fine" onchange="render();">
+			<option value="30" selected>4/0 &ndash; 30 AWG</option>
+			<option value="all">4/0 &ndash; 40 AWG</option>
+		</select>
+		&nbsp; Nearest AWG to metric size:
+		<input id="lookup_mm2" oninput="render();"> [mm²]
+	</div>
+	<div class="noprint">Click a row to pin a highlight on it.</div>
+
+	<h3>Copper Conductor Properties</h3>
+	<table class="reftable output" id="awg_table"></table>
+	<div class="refnotes">
+		<ul>
+			<li>Diameter and area are for solid round wire. Stranded wire of the same AWG has about the same copper area but a larger OD (~1.15&times;).</li>
+			<li>Resistance is annealed copper at 20 °C. It rises ~0.39%/°C. Multiply by 2 for the out-and-back length of a circuit. See the Voltage Drop calculator.</li>
+			<li><b>Chassis</b>: a rule-of-thumb maximum for a single wire in free air over a short run. It is not a code value.
+				Bundles, enclosures and long runs need derating. Also check voltage drop and the connector or terminal ratings.</li>
+			<li><b>NEC 310.16</b>: copper, no more than 3 current-carrying conductors in a raceway or cable, 30 °C ambient.
+				The column you can use is limited by the lowest temperature rating of the wire and its terminations.
+				Overcurrent protection for 14/12/10 AWG is capped at 15/20/30 A (NEC 240.4(D)).</li>
+		</ul>
+	</div>
+
+	<h3 class="pb">Insulated Wire Outside Diameter</h3>
+	<table class="reftable output" id="insul_table"></table>
+	<div class="refnotes">
+		<ul>
+			<li><b>SAE J1128</b> automotive primary wire, cross-linked polyethylene, &minus;51 to 125 °C, 50 V.
+				TXL = thin wall, GXL = general-purpose (medium) wall, SXL = standard (thick) wall.
+				OD ranges are from an IEWC spec sheet (J1128 10/2005 / CAT 1E815). The standard treats them as informative,
+				so check your supplier's data sheet. GXL/SXL at 20 AWG list only a maximum.</li>
+			<li><b>UL1007</b> (300 V, PVC, 1/64" wall) and <b>UL1015</b> (600 V, PVC, 1/32" wall) are estimates:
+				stranded conductor + 2&times; nominal wall. Real OD varies by about &plusmn;0.1 mm (&plusmn;0.004") between manufacturers.</li>
+			<li>Conductor &asymp; is a typical stranded bundle OD (1.15&times; the solid diameter), useful for sizing crimp barrels and grommets.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

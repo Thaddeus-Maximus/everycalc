@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// [designation, bore, OD, width, flange OD, flange thk]
+// Inch lists in inches, metric lists in mm. Widths are shielded (ZZ / 2RS) widths.
+const INCH_RADIAL = [
+	['R144',  .1250, .2500, .1094], ['R156',  .1875, .3125, .1250], ['R166',  .1875, .3750, .1250],
+	['R168',  .2500, .3750, .1250], ['R188',  .2500, .5000, .1875], ['R2',    .1250, .3750, .1562],
+	['R3',    .1875, .5000, .1960], ['R4',    .2500, .6250, .1960], ['R4A',   .2500, .7500, .2812],
+	['R6',    .3750, .8750, .2812], ['R8',    .5000, 1.1250, .3125], ['R10',  .6250, 1.3750, .3438],
+	['R12',   .7500, 1.6250, .4375], ['R14',  .8750, 1.8750, .5000], ['R16',  1.0000, 2.0000, .5000],
+];
+const INCH_FLANGED = [
+	['FR144', .1250, .2500, .1094, .296, .023], ['FR156', .1875, .3125, .1250, .359, .032],
+	['FR166', .1875, .3750, .1250, .425, .030], ['FR168', .2500, .3750, .1250, .440, .030],
+	['FR188', .2500, .5000, .1875, .625, .042], ['FR2',   .1250, .3750, .1562, .500, .046],
+	['FR3',   .1875, .5000, .1960, .565, .042], ['FR4',   .2500, .6250, .1960, .750, .062],
+	['FR6',   .3750, .8750, .2812, .969, .062], ['FR8',   .5000, 1.1250, .3125, 1.250, .062],
+];
+const HEX = [
+	['3/8" hex (R6 size)',          .375, .875,  .2812],
+	['1/2" hex (R8 size)',          .500, 1.125, .3125],
+	['1/2" hex, flanged (FR8 size)', .500, 1.125, .3125, 1.250, .062],
+];
+// Metric miniature: [designation, bore, OD, width] in mm
+const METRIC_MINI = [
+	['MR63', 3, 6, 2.5], ['MR74', 4, 7, 2.5], ['MR85', 5, 8, 2.5], ['MR95', 5, 9, 3], ['MR105', 5, 10, 4],
+	['MR106', 6, 10, 3], ['MR115', 5, 11, 4], ['MR117', 7, 11, 3], ['MR126', 6, 12, 4], ['MR128', 8, 12, 3.5], ['MR148', 8, 14, 4],
+	['683', 3, 7, 3], ['684', 4, 9, 4], ['685', 5, 11, 5], ['686', 6, 13, 5], ['687', 7, 14, 5], ['688', 8, 16, 5], ['689', 9, 17, 5],
+	['693', 3, 8, 4], ['694', 4, 11, 4], ['695', 5, 13, 4], ['696', 6, 15, 5], ['697', 7, 17, 5], ['698', 8, 19, 6], ['699', 9, 20, 6],
+	['604', 4, 12, 4], ['605', 5, 14, 5], ['606', 6, 17, 6], ['607', 7, 19, 6], ['608', 8, 22, 7], ['609', 9, 24, 7],
+	['623', 3, 10, 4], ['624', 4, 13, 5], ['625', 5, 16, 5], ['626', 6, 19, 6], ['627', 7, 22, 7], ['628', 8, 24, 8], ['629', 9, 26, 8],
+	['634', 4, 16, 5], ['635', 5, 19, 6], ['636', 6, 22, 7], ['637', 7, 26, 9], ['638', 8, 28, 9], ['639', 9, 30, 10],
+];
+
+// Metric deep-groove series (ISO 15). Bore code 00=10, 01=12, 02=15, 03=17, then code x 5 mm.
+// Each entry: [bore code, OD, width] in mm.
+function boreFromCode(c) { return [10, 12, 15, 17][c] || c * 5; }
+const METRIC_SERIES = [
+	{prefix: '68', type: '68xx (thin)', rows: [
+		[0,19,5],[1,21,5],[2,24,5],[3,26,5],[4,32,7],[5,37,7],[6,42,7],[7,47,7],[8,52,7],[9,58,7],[10,65,7],
+		[11,72,9],[12,78,10],[13,85,10],[14,90,10],[15,95,10],[16,100,10],[17,110,13],[18,115,13],[19,120,13],[20,125,13]]},
+	{prefix: '69', type: '69xx (very light)', rows: [
+		[0,22,6],[1,24,6],[2,28,7],[3,30,7],[4,37,9],[5,42,9],[6,47,9],[7,55,10],[8,62,12],[9,68,12],[10,72,12],
+		[11,80,13],[12,85,13],[13,90,13],[14,100,16],[15,105,16],[16,110,16],[17,120,18],[18,125,18],[19,130,18],[20,140,20]]},
+	{prefix: '160', type: '160xx (extra light)', rows: [
+		[1,28,7],[2,32,8],[3,35,8],[4,42,8],[5,47,8],[6,55,9],[7,62,9],[8,68,9],[9,75,10],[10,80,10]]},
+	{prefix: '60', type: '60xx (light)', rows: [
+		[0,26,8],[1,28,8],[2,32,9],[3,35,10],[4,42,12],[5,47,12],[6,55,13],[7,62,14],[8,68,15],[9,75,16],[10,80,16],
+		[11,90,18],[12,95,18],[13,100,18],[14,110,20],[15,115,20],[16,125,22],[17,130,22],[18,140,24],[19,145,24],[20,150,24]]},
+	{prefix: '62', type: '62xx (light)', rows: [
+		[0,30,9],[1,32,10],[2,35,11],[3,40,12],[4,47,14],[5,52,15],[6,62,16],[7,72,17],[8,80,18],[9,85,19],[10,90,20],
+		[11,100,21],[12,110,22],[13,120,23],[14,125,24],[15,130,25],[16,140,26],[17,150,28],[18,160,30],[19,170,32],[20,180,34]]},
+	{prefix: '63', type: '63xx (medium)', rows: [
+		[0,35,11],[1,37,12],[2,42,13],[3,47,14],[4,52,15],[5,62,17],[6,72,19],[7,80,21],[8,90,23],[9,100,25],[10,110,27],
+		[11,120,29],[12,130,31],[13,140,33],[14,150,35],[15,160,37],[16,170,39],[17,180,41],[18,190,43],[19,200,45],[20,215,47]]},
+	{prefix: '64', type: '64xx (heavy)', rows: [
+		[3,62,17],[4,72,19],[5,80,21],[6,90,23],[7,100,25],[8,110,27],[9,120,29],[10,130,31],
+		[11,140,33],[12,150,35],[13,160,37],[14,180,42],[15,190,45],[16,200,48],[17,210,52],[18,225,54]]},
+];
+const METRIC_FLANGED = [
+	['MF74', 4, 7, 2.5, 8.2, 0.6], ['MF85', 5, 8, 2.5, 9.2, 0.6], ['MF105', 5, 10, 4, 11.2, 0.8],
+	['MF106', 6, 10, 3, 11.2, 0.6], ['MF128', 8, 12, 3.5, 13.6, 0.8],
+	['F684', 4, 9, 4, 10.3, 1.0], ['F685', 5, 11, 5, 12.5, 1.0], ['F686', 6, 13, 5, 15, 1.1], ['F688', 8, 16, 5, 18, 1.1],
+	['F695', 5, 13, 4, 15, 1.0], ['F696', 6, 15, 5, 17, 1.2], ['F698', 8, 19, 6, 22, 1.5],
+	['F623', 3, 10, 4, 11.5, 1.0], ['F624', 4, 13, 5, 15, 1.0], ['F625', 5, 16, 5, 18, 1.0], ['F626', 6, 19, 6, 22, 1.5],
+	['F608', 8, 22, 7, 25, 1.5],
+];
+
+// Build SI rows: [designation, type, bore, OD, width, flangeOD, flangeThk]
+const BEARINGS = [];
+function add(list, type, f) {
+	list.forEach(function(r) {
+		BEARINGS.push([r[0], type, r[1] * f, r[2] * f, r[3] * f,
+			r[4] === undefined ? null : r[4] * f, r[5] === undefined ? null : r[5] * f]);
+	});
+}
+add(INCH_RADIAL, 'Inch', 25.4);
+add(INCH_FLANGED, 'Inch flanged', 25.4);
+add(HEX, 'Hex bore', 25.4);
+add(METRIC_MINI, 'Metric miniature', 1);
+METRIC_SERIES.forEach(function(ser) {
+	add(ser.rows.map(function(r) {
+		return [ser.prefix + String(r[0]).padStart(2, '0'), boreFromCode(r[0]), r[1], r[2]];
+	}), 'Metric ' + ser.type, 1);
+});
+add(METRIC_FLANGED, 'Metric flanged', 1);
+BEARINGS.sort(function(a, b) { return a[2] - b[2] || a[3] - b[3] || a[4] - b[4]; });
+
+// Type filter options: [value, label, predicate on the type string]
+const TYPE_FILTERS = [
+	['all', 'All', function(t) { return true; }],
+	['inch', 'Inch (R / FR / hex)', function(t) { return t.indexOf('Inch') === 0 || t === 'Hex bore'; }],
+	['metric', 'Metric (all)', function(t) { return t.indexOf('Metric') === 0; }],
+	['flanged', 'Flanged only', function(t) { return t.indexOf('flanged') >= 0; }],
+].concat(Array.from(new Set(BEARINGS.map(function(r) { return r[1]; }))).sort().map(function(t) {
+	return [t, '&nbsp;&nbsp;' + t, function(x) { return x === t; }];
+}));
+
+function setupFilters() {
+	document.getElementById('type').innerHTML = TYPE_FILTERS.map(function(f) {
+		return '<option value="' + f[0] + '">' + f[1] + '</option>';
+	}).join('');
+}
+
+function clearFilters() {
+	document.querySelectorAll('#bearing_filters input').forEach(function(el) { el.value = ''; });
+	document.getElementById('type').value = 'all';
+	render();
+}
+
+function render() {
+	const tf = TYPE_FILTERS.find(function(f) { return f[0] === document.getElementById('type').value; }) || TYPE_FILTERS[0];
+	const TOL = 0.02;  // mm, so exact inch/metric entries match despite display rounding
+	const lim = {};
+	['bore', 'od', 'w'].forEach(function(k) { lim[k] = [REF_read('min_' + k), REF_read('max_' + k)]; });
+	const inRange = function(v, l) { return !(v < l[0] - TOL) && !(v > l[1] + TOL); };  // NaN limits never exclude
+	REF_table('bearing_table', [
+		{label: 'Designation', cls: 'key'},
+		{label: 'Type', cls: 'sub'},
+		{label: 'Bore', kind: 'len'},
+		{label: 'OD', kind: 'len'},
+		{label: 'Width', kind: 'len'},
+		{label: 'Flange OD', kind: 'len', cls: 'dim'},
+		{label: 'Flange Thk.', kind: 'len', cls: 'dim'},
+	], BEARINGS, {
+		filter: function(r) {
+			return tf[2](r[1]) && inRange(r[2], lim.bore) && inRange(r[3], lim.od) && inRange(r[4], lim.w);
+		},
+	});
+	document.getElementById('bearing_count').innerHTML =
+		document.querySelectorAll('#bearing_table tbody tr').length + ' of ' + BEARINGS.length + ' shown';
+}
+</script>
+
+<html>
+<body onload="setupFilters(); REF_onload(render);">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Ball Bearing Dimensions</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint odd reflookup">
+		<table id="bearing_filters" style="margin: 0 auto;">
+			<tr>
+				<td rowspan=4 style="vertical-align: middle; padding-right: 12px;">Type:
+					<select id="type" onchange="render();"></select>
+				</td>
+				<th></th><th>Min</th><th>Max</th><th></th>
+				<td rowspan=4 style="vertical-align: middle; padding-left: 12px;">
+					<span id="bearing_count"></span><br>
+					<span class="selectable" onclick="clearFilters();">[clear filters]</span>
+				</td>
+			</tr>
+			<tr><th class="rowlabel">Bore</th>
+				<td><input id="min_bore" oninput="render();"></td><td><input id="max_bore" oninput="render();"></td>
+				<td class="unit" data-kind="len"></td></tr>
+			<tr><th class="rowlabel">OD</th>
+				<td><input id="min_od" oninput="render();"></td><td><input id="max_od" oninput="render();"></td>
+				<td class="unit" data-kind="len"></td></tr>
+			<tr><th class="rowlabel">Width</th>
+				<td><input id="min_w" oninput="render();"></td><td><input id="max_w" oninput="render();"></td>
+				<td class="unit" data-kind="len"></td></tr>
+		</table>
+	</div>
+	<div class="noprint">Click a row to pin a highlight on it. Sorted by bore, then OD.</div>
+
+	<table class="reftable output" id="bearing_table"></table>
+
+	<div class="refnotes">
+		<b>Notes</b>
+		<ul>
+			<li>Widths are for shielded/sealed (ZZ / 2RS) bearings. Open bearings in the small R sizes (R144, R168, R188&hellip;) can be narrower.</li>
+			<li>Flange dimensions are typical and vary somewhat by manufacturer, especially for the small inch FR sizes. Check the vendor drawing before you machine a pocket.</li>
+			<li>Hex-bore bearings (FRC-style) list the hex across-flats as the bore. Dimensions vary by vendor.</li>
+			<li>Size filters are inclusive, within 0.02 mm. Set min = max to find one exact size. For example, bore 6 mm to 6 mm finds 6 mm bearings but not 1/4" bearings. Leave a box blank for no limit.</li>
+			<li>Metric deep-groove series, lightest to heaviest for a given bore: 68 &lt; 69 &lt; 160 &lt; 60 &lt; 62 &lt; 63 &lt; 64. The last two digits are the bore code: 00 = 10, 01 = 12, 02 = 15, 03 = 17 mm, and from 04 up, code &times; 5 mm (6307 = 35 mm bore). Bearings with a suffix (-2RS, ZZ, C3, N&hellip;) have the same envelope dimensions.</li>
+			<li>Fits: the race that rotates relative to the load gets the interference fit. For a rotating shaft, that means a light press on the shaft (j6/k6) and a slip or transition fit in the housing (H7/J7). For a rotating housing it is the reverse. See the ISO Fit calculator for the numbers.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

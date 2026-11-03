@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// Thickness in inches, keyed by gauge number (converted to mm below).
+// Steel: Manufacturers' Standard Gauge (MSG) for uncoated carbon steel sheet.
+const GA_STEEL = {3:.2391,4:.2242,5:.2092,6:.1943,7:.1793,8:.1644,9:.1495,10:.1345,11:.1196,12:.1046,13:.0897,14:.0747,15:.0673,16:.0598,17:.0538,18:.0478,19:.0418,20:.0359,21:.0329,22:.0299,23:.0269,24:.0239,25:.0209,26:.0179,27:.0164,28:.0149,29:.0135,30:.0120};
+// Galvanized: MSG for galvanized steel sheet (includes zinc coating).
+const GA_GALV = {8:.1681,9:.1532,10:.1382,11:.1233,12:.1084,13:.0934,14:.0785,15:.0710,16:.0635,17:.0575,18:.0516,19:.0456,20:.0396,21:.0366,22:.0336,23:.0306,24:.0276,25:.0247,26:.0217,27:.0202,28:.0187,29:.0172,30:.0157};
+// Stainless: U.S. Standard Gauge (1893).
+const GA_SS = {3:.2500,4:.2344,5:.2188,6:.2031,7:.1875,8:.1719,9:.1563,10:.1406,11:.1250,12:.1094,13:.0938,14:.0781,15:.0703,16:.0625,17:.0563,18:.0500,19:.0438,20:.0375,21:.0344,22:.0313,23:.0281,24:.0250,25:.0219,26:.0188,27:.0172,28:.0156,29:.0141,30:.0125};
+// Aluminum / nonferrous: Brown & Sharpe (= AWG), d = 0.005 * 92^((36-n)/39)
+const GA_AL = {};
+for (let n = 3; n <= 30; n++) GA_AL[n] = 0.005 * Math.pow(92, (36 - n) / 39);
+
+const MATS = [
+	{name: 'Steel<br><span class="refunit">MSG</span>',            data: GA_STEEL},
+	{name: 'Galvanized<br><span class="refunit">MSG galv.</span>', data: GA_GALV},
+	{name: 'Stainless<br><span class="refunit">US Std.</span>',    data: GA_SS},
+	{name: 'Aluminum<br><span class="refunit">B&amp;S / AWG</span>', data: GA_AL},
+];
+
+// rows: [gauge, steel_mm, galv_mm, ss_mm, al_mm]
+const ROWS = [];
+for (let g = 3; g <= 30; g++) {
+	ROWS.push([g].concat(MATS.map(function(m) { return m.data[g] === undefined ? null : m.data[g] * 25.4; })));
+}
+
+function render() {
+	const q = REF_read('lookup');
+	const nearest = MATS.map(function(m, i) {
+		const k = REF_nearest(ROWS.map(function(r) { return r[i + 1]; }), q);
+		return k < 0 ? null : ROWS[k][0];
+	});
+	const places = REF_MM ? 2 : 4;
+	const cols = [{label: 'Gauge', cls: 'key'}].concat(MATS.map(function(m, i) {
+		return {label: m.name, kind: 'len', places: places,
+			cellClass: function(r) { return nearest[i] === r[0] ? 'near' : ''; }};
+	}));
+	REF_table('gauge_table', cols, ROWS);
+}
+</script>
+
+<html>
+<body onload="REF_onload(render)">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Sheet Metal Gauges</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint odd reflookup">
+		Find nearest gauge to thickness:
+		<input id="lookup" oninput="render();">
+		<span class="unit" data-kind="len"></span>
+	</div>
+
+	<table class="reftable output" id="gauge_table"></table>
+
+	<div class="refnotes">
+		<b>Notes</b> &mdash; click a row to pin a highlight on it.
+		<ul>
+			<li><b>Steel</b>: Manufacturers' Standard Gauge for uncoated carbon steel sheet (hot/cold rolled).</li>
+			<li><b>Galvanized</b>: Manufacturers' Standard Gauge for galvanized sheet; values include the zinc coating.</li>
+			<li><b>Stainless</b>: U.S. Standard Gauge. Many suppliers instead sell stainless to the steel MSG values
+				(e.g. 16 ga = 0.060" vs. 0.0625") &mdash; confirm with your supplier when it matters.</li>
+			<li><b>Aluminum</b>: Brown &amp; Sharpe (same as AWG). Aluminum is usually ordered by decimal thickness
+				(0.032, 0.040, 0.050, 0.063, 0.080, 0.090, 0.125&hellip;), so specify thickness, not gauge.</li>
+			<li>All values are nominal; mill tolerances apply. Gauge numbers are not comparable across materials.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

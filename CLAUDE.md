@@ -39,8 +39,10 @@ Engineering calculator suite built as standalone, exportable HTML files. No buil
 │   ├── plots.js            ← SVG 2D/3D plotting library
 │   ├── tolstack.js         ← tolerance stackup brute-force
 │   ├── isofits.js          ← ISO 286 hole/shaft tolerance zones (large)
+│   ├── reftables.js        ← shared table/unit/row-pin helpers for static/*.html reference pages
 │   └── math.js             ← MathJS (vendored, used by beamcalc for FEA)
-├── static/                 ← reference sheets (pipesizes, tap charts, speeds)
+├── static/                 ← reference sheets: HTML tables (sheetmetal, pipesizes, fasteners, drills,
+│                              stock, bearings, wire — all use js/reftables.js, data in SI) + PDF/XLSX sheets
 │   └── index.html
 ├── docs/                   ← PDF whitepapers explaining the underlying models
 └── README.md, CONTRIBUTING.md, LICENSE.md, CNAME

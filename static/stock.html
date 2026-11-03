@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// Section properties are computed with sharp corners (no fillet/corner radii).
+// Stock lists: [H, W, t, materials, system]  materials: A = commonly stocked in aluminum, S = in steel
+
+const TUBE_IN = [
+	[0.5,0.5,1/16,'A'], [0.75,0.75,1/16,'A'], [0.75,0.75,1/8,'A'],
+	[1,1,1/16,'A'], [1,1,0.065,'S'], [1,1,0.083,'S'], [1,1,1/8,'A'], [1,1,0.120,'S'],
+	[1.25,1.25,1/8,'A'], [1.5,1.5,0.083,'S'], [1.5,1.5,1/8,'A'], [1.5,1.5,0.120,'S'],
+	[2,2,0.083,'S'], [2,2,1/8,'A'], [2,2,0.120,'S'], [2,2,3/16,'S'], [2,2,1/4,'A'],
+	[3,3,1/8,'A'], [3,3,3/16,'S'], [3,3,1/4,'AS'], [4,4,1/4,'AS'],
+	[2,1,1/16,'A'], [2,1,0.083,'S'], [2,1,1/8,'A'], [3,1,1/8,'A'], [3,2,1/8,'A'], [3,2,0.120,'S'],
+	[4,2,1/8,'A'], [4,2,0.120,'S'], [4,2,3/16,'S'], [4,2,1/4,'A'],
+];
+const TUBE_MM = [
+	[20,20,2,'AS'], [25,25,2,'AS'], [30,30,2,'AS'], [40,40,2,'A'], [40,40,3,'AS'], [50,50,3,'AS'],
+	[60,60,4,'S'], [80,80,4,'S'], [100,100,5,'S'],
+	[40,20,2,'AS'], [50,25,2,'A'], [50,30,3,'S'], [60,30,3,'A'], [60,40,3,'S'], [80,40,3,'AS'], [100,50,4,'S'],
+];
+// Angle: [vertical leg, horizontal leg, t, materials]
+const ANGLE_IN = [
+	[0.5,0.5,1/16,'A'], [0.75,0.75,1/8,'AS'], [1,1,1/16,'A'], [1,1,1/8,'AS'],
+	[1.5,1.5,1/8,'AS'], [1.5,1.5,3/16,'S'], [1.5,1.5,1/4,'AS'],
+	[2,2,1/8,'AS'], [2,2,3/16,'S'], [2,2,1/4,'AS'], [3,3,1/4,'AS'],
+	[2,1,1/8,'A'], [3,2,1/4,'AS'],
+];
+const ANGLE_MM = [
+	[20,20,2,'A'], [20,20,3,'AS'], [25,25,3,'AS'], [30,30,3,'AS'], [40,40,4,'AS'], [50,50,5,'AS'], [60,60,6,'S'],
+];
+// Flat bar: every thickness x width combination (width > thickness)
+const FLAT_IN = [], FLAT_MM = [];
+[1/8, 3/16, 1/4, 3/8, 1/2].forEach(function(t) {
+	[1/2, 3/4, 1, 1.5, 2, 3, 4].forEach(function(w) { if (w > t) FLAT_IN.push([t, w, t, 'AS']); });
+});
+[3, 4, 5, 6, 8, 10].forEach(function(t) {
+	[20, 25, 30, 40, 50, 60].forEach(function(w) { FLAT_MM.push([t, w, t, 'AS']); });
+});
+
+const DENSITY = {A: 2.70, S: 7.85, SS: 8.00};  // g/cm^3
+
+// inch value -> '1-1/2', '3/16', or '.083'
+function fr(x) {
+	const s = Math.round(x * 64);
+	if (Math.abs(x * 64 - s) > 1e-6) return x.toFixed(3).replace(/^0/, '');
+	const whole = Math.floor(s / 64), rem = s % 64;
+	if (!rem) return String(whole);
+	let n = rem, d = 64;
+	while (n % 2 === 0) { n /= 2; d /= 2; }
+	return (whole ? whole + '-' : '') + n + '/' + d;
+}
+
+// Convert stock lists to SI rows: [label, H, W, t, mats, A, Ix, Iy, Sx, Sy]
+function rect(H, W) { return {A: H * W, Ix: W * H * H * H / 12, Iy: H * W * W * W / 12}; }
+function tube(H, W, t) {
+	const o = rect(H, W), i = rect(H - 2 * t, W - 2 * t);
+	return {A: o.A - i.A, Ix: o.Ix - i.Ix, Iy: o.Iy - i.Iy, Sx: (o.Ix - i.Ix) / (H / 2), Sy: (o.Iy - i.Iy) / (W / 2)};
+}
+function angle(H, W, t) {
+	// horizontal leg W x t along the bottom, vertical leg t x (H - t) up the left side
+	const parts = [{w: W, h: t, x: W / 2, y: t / 2}, {w: t, h: H - t, x: t / 2, y: t + (H - t) / 2}];
+	let A = 0, xc = 0, yc = 0;
+	parts.forEach(function(p) { const a = p.w * p.h; A += a; xc += a * p.x; yc += a * p.y; });
+	xc /= A; yc /= A;
+	let Ix = 0, Iy = 0;
+	parts.forEach(function(p) {
+		const a = p.w * p.h;
+		Ix += p.w * Math.pow(p.h, 3) / 12 + a * Math.pow(p.y - yc, 2);
+		Iy += p.h * Math.pow(p.w, 3) / 12 + a * Math.pow(p.x - xc, 2);
+	});
+	return {A: A, Ix: Ix, Iy: Iy, xc: xc, yc: yc};
+}
+function flat(t, w) {
+	const p = rect(t, w);   // x axis bends the thin direction (flatwise)
+	return {A: p.A, Ix: p.Ix, Iy: p.Iy, Sx: p.Ix / (t / 2), Sy: p.Iy / (w / 2)};
+}
+
+function build(list, inch, fn, labelFn) {
+	const f = inch ? 25.4 : 1;
+	return list.map(function(r) {
+		const H = r[0] * f, W = r[1] * f, t = r[2] * f;
+		const p = fn(H, W, t);
+		return {label: labelFn(r, inch), H: H, W: W, t: t, mats: r[3], inch: inch, p: p};
+	});
+}
+const lbl3 = function(r, inch) { return inch ? fr(r[0]) + ' x ' + fr(r[1]) + ' x ' + fr(r[2]) + '"' : r[0] + ' x ' + r[1] + ' x ' + r[2] + ' mm'; };
+const lblFlat = function(r, inch) { return inch ? fr(r[0]) + ' x ' + fr(r[1]) + '"' : r[0] + ' x ' + r[1] + ' mm'; };
+
+const TUBES  = build(TUBE_IN, true, tube, lbl3).concat(build(TUBE_MM, false, tube, lbl3));
+const ANGLES = build(ANGLE_IN, true, angle, lbl3).concat(build(ANGLE_MM, false, angle, lbl3));
+const FLATS  = build(FLAT_IN, true, function(t, w) { return flat(t, w); }, lblFlat)
+	.concat(build(FLAT_MM, false, function(t, w) { return flat(t, w); }, lblFlat));
+
+function render() {
+	const mat = document.getElementById('material').value;   // A, S, SS
+	const sizes = document.getElementById('sizes').value;    // in, mm, all
+	const rho = DENSITY[mat];
+	const matKey = mat === 'A' ? 'A' : 'S';
+	const filter = function(r) {
+		if (sizes === 'in' && !r.inch) return false;
+		if (sizes === 'mm' && r.inch) return false;
+		return document.getElementById('common').value === 'all' || r.mats.indexOf(matKey) >= 0;
+	};
+	const opts = {filter: filter, key: function(r) { return r.label; }};
+	const size = {label: 'Size', cls: 'key', get: function(r) { return r.label; }};
+	const wt = {label: 'Weight', kind: 'wpl', get: function(r) { return r.p.A * rho * 1e-3; }};
+	const area = {label: 'Area', kind: 'area', get: function(r) { return r.p.A; }};
+	const P = function(label, k, kind, group) { return {label: label, kind: kind, group: group, get: function(r) { return r.p[k]; }}; };
+
+	REF_table('tube_table', [
+		size, {label: 'ID (H x W)<br><span class="refunit">' + REF_unit('len') + '</span>', fmt: function(v, r) { return REF_fmt(r.H - 2 * r.t, 'len') + ' x ' + REF_fmt(r.W - 2 * r.t, 'len'); }},
+		area, wt,
+		P('I', 'Ix', 'mom', 'X axis (bending H)'), P('S', 'Sx', 'sec', 'X axis (bending H)'),
+		P('I', 'Iy', 'mom', 'Y axis (bending W)'), P('S', 'Sy', 'sec', 'Y axis (bending W)'),
+	], TUBES, opts);
+	REF_table('angle_table', [
+		size, area, wt,
+		P('y (up)', 'yc', 'len', 'Centroid from heel'), P('x (across)', 'xc', 'len', 'Centroid from heel'),
+		P('Ix', 'Ix', 'mom', 'Centroidal'), P('Iy', 'Iy', 'mom', 'Centroidal'),
+	], ANGLES, opts);
+	REF_table('flat_table', [
+		Object.assign({}, size, {label: 'Thk. x Width'}), area, wt,
+		P('I', 'Ix', 'mom', 'Flatwise'), P('S', 'Sx', 'sec', 'Flatwise'),
+		P('I', 'Iy', 'mom', 'Edgewise'), P('S', 'Sy', 'sec', 'Edgewise'),
+	], FLATS, opts);
+}
+</script>
+
+<html>
+<body onload="REF_onload(render)">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Tube, Angle &amp; Flat Bar</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint odd reflookup">
+		Material:
+		<select id="material" onchange="render();">
+			<option value="A" selected>Aluminum (6061/6063)</option>
+			<option value="S">Carbon steel</option>
+			<option value="SS">Stainless steel</option>
+		</select>
+		&nbsp; Sizes:
+		<select id="sizes" onchange="render();">
+			<option value="in" selected>Inch</option>
+			<option value="mm">Metric</option>
+			<option value="all">All</option>
+		</select>
+		&nbsp;
+		<select id="common" onchange="render();">
+			<option value="common" selected>Commonly stocked in this material</option>
+			<option value="all">All listed sizes</option>
+		</select>
+	</div>
+	<div class="noprint">Click a row to pin a highlight on it.</div>
+
+	<h3>Square &amp; Rectangular Tube</h3>
+	<table class="reftable output" id="tube_table"></table>
+
+	<h3 class="pb">Angle</h3>
+	<table class="reftable output" id="angle_table"></table>
+
+	<h3 class="pb">Flat Bar</h3>
+	<table class="reftable output" id="flat_table"></table>
+
+	<div class="refnotes">
+		<b>Notes</b>
+		<ul>
+			<li>Sizes are H x W x wall (tube), leg x leg x thickness (angle, first leg vertical), thickness x width (flat bar).</li>
+			<li>Properties are computed with sharp corners. Real extrusions and formed tube have corner radii, so actual area,
+				weight and I are typically 2&ndash;8% lower. Use the supplier's values for critical designs.</li>
+			<li>S = I / c, the section modulus for bending stress: &sigma; = M / S.
+				Tube X axis: load in the H direction. Flat bar flatwise: load through the thickness.</li>
+			<li>Angle Ix and Iy are about centroidal axes parallel to the legs, not the principal axes, which are at ~45° for equal legs.</li>
+			<li>Densities: aluminum 2.70, carbon steel 7.85, stainless 8.00 g/cm³. "Commonly stocked" is a rough guide;
+				steel tube walls 0.065/0.083/0.120" are 16/14/11 ga.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

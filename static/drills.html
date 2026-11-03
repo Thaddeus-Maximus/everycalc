@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// Number drills #1-#80 (inches)
+const NUMBER = [.2280,.2210,.2130,.2090,.2055,.2040,.2010,.1990,.1960,.1935,.1910,.1890,.1850,.1820,.1800,.1770,.1730,.1695,.1660,.1610,
+	.1590,.1570,.1540,.1520,.1495,.1470,.1440,.1405,.1360,.1285,.1200,.1160,.1130,.1110,.1100,.1065,.1040,.1015,.0995,.0980,
+	.0960,.0935,.0890,.0860,.0820,.0810,.0785,.0760,.0730,.0700,.0670,.0635,.0595,.0550,.0520,.0465,.0430,.0420,.0410,.0400,
+	.0390,.0380,.0370,.0360,.0350,.0330,.0320,.0310,.0292,.0280,.0260,.0250,.0240,.0225,.0210,.0200,.0180,.0160,.0145,.0135];
+// Letter drills A-Z (inches)
+const LETTER = [.234,.238,.242,.246,.250,.257,.261,.266,.272,.277,.281,.290,.295,.302,.316,.323,.332,.339,.348,.358,.368,.377,.386,.397,.404,.413];
+
+// rows: [name, type, dia_mm]
+const DRILLS = [];
+NUMBER.forEach(function(d, i) { DRILLS.push(['#' + (i + 1), 'Number', d * 25.4]); });
+LETTER.forEach(function(d, i) { DRILLS.push([String.fromCharCode(65 + i), 'Letter', d * 25.4]); });
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+for (let n = 1; n <= 64; n++) {
+	const g = gcd(n, 64);
+	DRILLS.push([n === 64 ? '1' : (n / g) + '/' + (64 / g), 'Fraction', n / 64 * 25.4]);
+}
+for (let t = 5; t <= 100; t++) DRILLS.push([(t / 10).toFixed(1) + ' mm', 'Metric', t / 10]);
+for (let t = 21; t <= 26; t++) DRILLS.push([(t / 2).toFixed(1) + ' mm', 'Metric', t / 2]);
+DRILLS.sort(function(a, b) { return a[2] - b[2] || a[1].localeCompare(b[1]); });
+
+function render() {
+	const filt = document.getElementById('filter').value;
+	const shown = DRILLS.filter(function(r) {
+		return filt === 'all' || (filt === 'inch' ? r[1] !== 'Metric' : r[1] === 'Metric');
+	});
+	const q = REF_read('lookup');
+	const k = REF_nearest(shown.map(function(r) { return r[2]; }), q);
+	const near = k < 0 ? null : shown[k];
+
+	// always show both unit systems; the unit selector sets the lookup units and column order
+	const cin = {label: 'Dia.<br><span class="refunit">[in]</span>', fmt: function(v, r) { return (r[2] / 25.4).toFixed(4); }};
+	const cmm = {label: 'Dia.<br><span class="refunit">[mm]</span>', fmt: function(v, r) { return r[2].toFixed(3); }};
+	REF_table('drill_table', [
+		{label: 'Drill', cls: 'key'},
+		{label: 'Type', cls: 'sub'},
+	].concat(REF_MM ? [cmm, cin] : [cin, cmm]), shown, {
+		rowClass: function(r) { return r === near ? 'near' : ''; },
+	});
+	if (near && document.activeElement && document.activeElement.id === 'lookup') {
+		const tr = document.querySelector('#drill_table tr.near');
+		if (tr) tr.scrollIntoView({block: 'center'});
+	}
+}
+</script>
+
+<html>
+<body onload="REF_onload(render)">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Drill Size Chart</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint odd reflookup">
+		Show:
+		<select id="filter" onchange="render();">
+			<option value="all">All drills</option>
+			<option value="inch">Number, letter &amp; fractional</option>
+			<option value="metric">Metric</option>
+		</select>
+		&nbsp; Nearest drill to:
+		<input id="lookup" oninput="render();">
+		<span class="unit" data-kind="len"></span>
+	</div>
+	<div class="noprint">Click a row to pin a highlight on it.</div>
+
+	<table class="reftable output" id="drill_table"></table>
+
+	<div class="refnotes">
+		<ul>
+			<li>Number (#1&ndash;#80), letter (A&ndash;Z), fractional (1/64&ndash;1") and metric (0.5&ndash;10 mm by 0.1, 10&ndash;13 mm by 0.5) drills, sorted by size.</li>
+			<li>Drilled holes typically run 0.03&ndash;0.1 mm (0.001&ndash;0.004") oversize; ream when the size matters.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

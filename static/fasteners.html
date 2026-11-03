@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="../include/style.css">
+<script type="text/javascript" src="../js/reftables.js"></script>
+
+<script type="text/javascript">
+// Inch tables store inches, metric tables store mm; L() converts to mm for REF_table.
+const IN = 25.4, MM = 1;
+function L(idx, f, label, extra) {
+	const c = {label: label, kind: 'len', get: function(r) { return r[idx] === null ? null : r[idx] * f; }};
+	return Object.assign(c, extra || {});
+}
+function T(idx, label, extra) { return Object.assign({label: label, get: function(r) { return r[idx]; }}, extra || {}); }
+
+// ---- Socket head cap screws: ASME B18.3 / ISO 4762 ----
+// Clearance drills (close / free fit) are the common shop-chart values.
+const SHCS_IN = [
+	// size,  D,     headD, headH, key,     cboreD, closeDrill, closeD, freeDrill, freeD
+	['#0',   .060,  .096,  .060, '.050',   .1250, '#52',   .0635, '#50',   .0700],
+	['#1',   .073,  .118,  .073, '1/16',   .1562, '#48',   .0760, '#46',   .0810],
+	['#2',   .086,  .140,  .086, '5/64',   .1875, '#43',   .0890, '#41',   .0960],
+	['#3',   .099,  .161,  .099, '5/64',   .2188, '#37',   .1040, '#35',   .1100],
+	['#4',   .112,  .183,  .112, '3/32',   .2188, '#32',   .1160, '#30',   .1285],
+	['#5',   .125,  .205,  .125, '3/32',   .2500, '#30',   .1285, '#29',   .1360],
+	['#6',   .138,  .226,  .138, '7/64',   .2812, '#27',   .1440, '#25',   .1495],
+	['#8',   .164,  .270,  .164, '9/64',   .3125, '#18',   .1695, '#16',   .1770],
+	['#10',  .190,  .312,  .190, '5/32',   .3750, '#9',    .1960, '#7',    .2010],
+	['1/4',  .250,  .375,  .250, '3/16',   .4375, 'F',     .2570, 'H',     .2660],
+	['5/16', .3125, .469,  .3125,'1/4',    .5312, 'P',     .3230, 'Q',     .3320],
+	['3/8',  .375,  .562,  .375, '5/16',   .6250, 'W',     .3860, 'X',     .3970],
+	['7/16', .4375, .656,  .4375,'3/8',    .7188, '29/64', .4531, '15/32', .4688],
+	['1/2',  .500,  .750,  .500, '3/8',    .8125, '33/64', .5156, '17/32', .5312],
+	['5/8',  .625,  .938,  .625, '1/2',   1.0000, '41/64', .6406, '21/32', .6562],
+	['3/4',  .750, 1.125,  .750, '5/8',   1.1875, '49/64', .7656, '25/32', .7812],
+];
+const SHCS_MM = [
+	// size,  D,   headD, headH, key, cboreD, fine (ISO 273), medium
+	['M2',    2,    3.8,   2,   '1.5',  4.4,   2.2,  2.4],
+	['M2.5',  2.5,  4.5,   2.5, '2',    5.5,   2.7,  2.9],
+	['M3',    3,    5.5,   3,   '2.5',  6.5,   3.2,  3.4],
+	['M4',    4,    7,     4,   '3',    8,     4.3,  4.5],
+	['M5',    5,    8.5,   5,   '4',   10,     5.3,  5.5],
+	['M6',    6,   10,     6,   '5',   11,     6.4,  6.6],
+	['M8',    8,   13,     8,   '6',   15,     8.4,  9],
+	['M10',  10,   16,    10,   '8',   18,    10.5, 11],
+	['M12',  12,   18,    12,   '10',  20,    13,   13.5],
+	['M16',  16,   24,    16,   '14',  26,    17,   17.5],
+	['M20',  20,   30,    20,   '17',  33,    21,   22],
+];
+
+// ---- Button head: ASME B18.3 / ISO 7380 ----
+const BHCS_IN = [
+	// size, headD, headH, key
+	['#4',   .213, .059, '1/16'],
+	['#6',   .262, .074, '5/64'],
+	['#8',   .312, .087, '3/32'],
+	['#10',  .361, .099, '1/8'],
+	['1/4',  .437, .132, '5/32'],
+	['5/16', .547, .166, '3/16'],
+	['3/8',  .656, .199, '7/32'],
+	['1/2',  .875, .265, '5/16'],
+];
+const BHCS_MM = [
+	['M3',   5.7,  1.65, '2'],
+	['M4',   7.6,  2.2,  '2.5'],
+	['M5',   9.5,  2.75, '3'],
+	['M6',  10.5,  3.3,  '4'],
+	['M8',  14,    4.4,  '5'],
+	['M10', 17.5,  5.5,  '6'],
+	['M12', 21,    6.6,  '8'],
+];
+
+// ---- Flat head socket: ASME B18.3 (82°) / ISO 10642 (90°). Head dia = theoretical sharp max. ----
+const FHCS_IN = [
+	// size, headD, key
+	['#4',   .255, '1/16'],
+	['#6',   .307, '5/64'],
+	['#8',   .359, '3/32'],
+	['#10',  .411, '1/8'],
+	['1/4',  .531, '5/32'],
+	['5/16', .656, '3/16'],
+	['3/8',  .781, '7/32'],
+];
+const FHCS_MM = [
+	['M3',   6.72, '2'],
+	['M4',   8.96, '2.5'],
+	['M5',  11.20, '3'],
+	['M6',  13.44, '4'],
+	['M8',  17.92, '5'],
+	['M10', 22.40, '6'],
+	['M12', 26.88, '8'],
+];
+
+// ---- Hex bolts & nuts: ASME B18.2.1/.2 / ISO 4017, 4032 ----
+const HEX_IN = [
+	// size,  bolt wrench, head H, nut wrench, nut thk
+	['#4',   null,     null,  '1/4',   .094],
+	['#6',   null,     null,  '5/16',  .109],
+	['#8',   null,     null,  '11/32', .125],
+	['#10',  null,     null,  '3/8',   .125],
+	['1/4',  '7/16',   .156,  '7/16',  .219],
+	['5/16', '1/2',    .203,  '1/2',   .266],
+	['3/8',  '9/16',   .234,  '9/16',  .328],
+	['7/16', '5/8',    .281,  '11/16', .375],
+	['1/2',  '3/4',    .312,  '3/4',   .438],
+	['5/8',  '15/16',  .391,  '15/16', .547],
+	['3/4',  '1-1/8',  .469,  '1-1/8', .641],
+];
+const HEX_MM = [
+	// size, wrench ISO, wrench DIN (if different), head H, nut thk
+	['M3',   '5.5', null, 2,    2.4],
+	['M4',   '7',   null, 2.8,  3.2],
+	['M5',   '8',   null, 3.5,  4.7],
+	['M6',   '10',  null, 4,    5.2],
+	['M8',   '13',  null, 5.3,  6.8],
+	['M10',  '16',  '17', 6.4,  8.4],
+	['M12',  '18',  '19', 7.5, 10.8],
+	['M16',  '24',  null, 10,  14.8],
+	['M20',  '30',  null, 12.5, 18],
+];
+
+// ---- Wrench / socket clearance ----
+// Socket nose OD: typical standard-wall 6-pt hand socket in the smallest common drive. Brands vary
+// ±10%; thin-wall sockets are smaller, impact sockets are larger. Measure yours for tight designs.
+const SOCK = [
+	// wrench, AF [mm], drive, nose OD [mm], fits
+	['1/4',      6.350, '1/4"', 0.44 * IN, '#4 nut'],
+	['5/16',     7.938, '1/4"', 0.47 * IN, '#6 nut'],
+	['11/32',    8.731, '1/4"', 0.50 * IN, '#8 nut'],
+	['3/8',      9.525, '1/4"', 0.55 * IN, '#10 nut'],
+	['7/16',    11.113, '1/4"', 0.62 * IN, '1/4 bolt & nut'],
+	['1/2',     12.700, '1/4"', 0.68 * IN, '5/16 bolt & nut'],
+	['9/16',    14.288, '3/8"', 0.88 * IN, '3/8 bolt & nut'],
+	['5/8',     15.875, '3/8"', 0.94 * IN, '7/16 bolt'],
+	['11/16',   17.463, '3/8"', 1.00 * IN, '7/16 nut'],
+	['3/4',     19.050, '3/8"', 1.08 * IN, '1/2 bolt & nut'],
+	['15/16',   23.813, '1/2"', 1.31 * IN, '5/8 bolt & nut'],
+	['1-1/8',   28.575, '1/2"', 1.55 * IN, '3/4 bolt & nut'],
+	['5.5 mm',   5.5,   '1/4"',  9.5,  'M3'],
+	['7 mm',     7,     '1/4"', 11.5,  'M4'],
+	['8 mm',     8,     '1/4"', 12.5,  'M5'],
+	['10 mm',   10,     '1/4"', 14.5,  'M6'],
+	['13 mm',   13,     '1/4"', 18.0,  'M8'],
+	['16 mm',   16,     '3/8"', 22.5,  'M10 (ISO)'],
+	['17 mm',   17,     '3/8"', 24.0,  'M10 (DIN)'],
+	['18 mm',   18,     '3/8"', 25.0,  'M12 (ISO)'],
+	['19 mm',   19,     '3/8"', 26.0,  'M12 (DIN)'],
+	['24 mm',   24,     '1/2"', 33.0,  'M16'],
+	['30 mm',   30,     '1/2"', 41.0,  'M20'],
+];
+
+function render() {
+	const key = {cls: 'key'};
+	REF_table('shcs_in', [
+		T(0, 'Size', key), L(1, IN, 'Major Dia.'), L(2, IN, 'Head Dia.'), L(3, IN, 'Head Ht.'), T(4, 'Hex Key<br><span class="refunit">[in]</span>'),
+		L(5, IN, 'Dia.', {group: 'Counterbore'}), L(3, IN, 'Depth', {group: 'Counterbore'}),
+		T(6, 'Drill', {group: 'Close Fit'}), L(7, IN, 'Dia.', {group: 'Close Fit', places: [2, 4]}),
+		T(8, 'Drill', {group: 'Free Fit'}), L(9, IN, 'Dia.', {group: 'Free Fit', places: [2, 4]}),
+	], SHCS_IN);
+	REF_table('shcs_mm', [
+		T(0, 'Size', key), L(1, MM, 'Major Dia.'), L(2, MM, 'Head Dia.'), L(3, MM, 'Head Ht.'), T(4, 'Hex Key<br><span class="refunit">[mm]</span>'),
+		L(5, MM, 'Dia.', {group: 'Counterbore'}), L(3, MM, 'Depth', {group: 'Counterbore'}),
+		L(6, MM, 'Fine', {group: 'Clearance (ISO 273)'}), L(7, MM, 'Medium', {group: 'Clearance (ISO 273)'}),
+	], SHCS_MM);
+	REF_table('bhcs_in', [T(0, 'Size', key), L(1, IN, 'Head Dia.'), L(2, IN, 'Head Ht.'), T(3, 'Hex Key<br><span class="refunit">[in]</span>')], BHCS_IN);
+	REF_table('bhcs_mm', [T(0, 'Size', key), L(1, MM, 'Head Dia.'), L(2, MM, 'Head Ht.'), T(3, 'Hex Key<br><span class="refunit">[mm]</span>')], BHCS_MM);
+	REF_table('fhcs_in', [T(0, 'Size', key), L(1, IN, 'Head Dia.'), T(2, 'Hex Key<br><span class="refunit">[in]</span>')], FHCS_IN);
+	REF_table('fhcs_mm', [T(0, 'Size', key), L(1, MM, 'Head Dia.'), T(2, 'Hex Key<br><span class="refunit">[mm]</span>')], FHCS_MM);
+	REF_table('hex_in', [
+		T(0, 'Size', key),
+		T(1, 'Wrench<br><span class="refunit">[in]</span>', {group: 'Hex Bolt'}), L(2, IN, 'Head Ht.', {group: 'Hex Bolt'}),
+		T(3, 'Wrench<br><span class="refunit">[in]</span>', {group: 'Hex Nut'}), L(4, IN, 'Thickness', {group: 'Hex Nut'}),
+	], HEX_IN);
+	REF_table('hex_mm', [
+		T(0, 'Size', key),
+		T(1, 'ISO<br><span class="refunit">[mm]</span>', {group: 'Wrench'}), T(2, 'DIN<br><span class="refunit">[mm]</span>', {group: 'Wrench'}),
+		L(3, MM, 'Bolt Head Ht.'), L(4, MM, 'Nut Thk.'),
+	], HEX_MM);
+	REF_table('sock', [
+		T(0, 'Wrench', key), T(4, 'Fits'),
+		{label: 'Across Corners', kind: 'len', get: function(r) { return r[1] * 2 / Math.sqrt(3); }},
+		T(2, 'Drive', {group: 'Socket (typical)'}),
+		{label: 'Nose OD', kind: 'len', group: 'Socket (typical)', get: function(r) { return r[3]; }},
+		{label: 'Ctr-to-Wall', kind: 'len', group: 'Socket (typical)', get: function(r) { return r[3] / 2 + 1; }},
+		{label: 'Head Width ≈', kind: 'len', group: 'Open-End Wrench', get: function(r) { return 2.2 * r[1] + 3; }},
+		{label: 'Ctr-to-Wall ≈', kind: 'len', group: 'Open-End Wrench', get: function(r) { return 1.1 * r[1] + 3; }},
+	], SOCK);
+}
+</script>
+
+<html>
+<body onload="REF_onload(render)">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='../'">EveryCalc</div>
+	<div class="topbar-la selectable" onclick="window.location='./'">Reference Sheets</div>
+	<div class="topbar-la" id="topbar_unit">
+		<select id="unit_select">
+			<option value=0>Millimeters</option>
+			<option value=1 selected>Inches</option>
+		</select>
+	</div>
+	<div class="topbar-ctr" id="topbar_title">Fastener Dimensions</div>
+	<div class="topbar-ra selectable" onclick="window.print();">Print</div>
+</div>
+
+<div class="refpage">
+	<div class="noprint">Click a row to pin a highlight on it. Hex key and wrench sizes are always shown in the fastener's own units.</div>
+
+	<h3>Socket Head Cap Screws &mdash; Inch (ASME B18.3)</h3>
+	<table class="reftable output" id="shcs_in"></table>
+	<h3>Socket Head Cap Screws &mdash; Metric (ISO 4762)</h3>
+	<table class="reftable output" id="shcs_mm"></table>
+	<div class="refnotes">
+		<ul>
+			<li>Counterbore depth shown = max head height (flush). Add ~0.5 mm / 0.02" to sink the head below the surface.</li>
+			<li>Close fit: accurate location, little float. Free fit: easy assembly, ~0.1&ndash;0.3 mm of float for alignment.</li>
+		</ul>
+	</div>
+
+	<h3 class="pb">Button Head Socket Cap Screws</h3>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Inch (ASME B18.3)</b><table class="reftable output" id="bhcs_in"></table>
+	</div>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Metric (ISO 7380)</b><table class="reftable output" id="bhcs_mm"></table>
+	</div>
+
+	<h3>Flat Head Socket Cap Screws</h3>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Inch, 82° (ASME B18.3)</b><table class="reftable output" id="fhcs_in"></table>
+	</div>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Metric, 90° (ISO 10642)</b><table class="reftable output" id="fhcs_mm"></table>
+	</div>
+	<div class="refnotes">
+		<ul>
+			<li>Flat head dia. is the theoretical sharp-edge maximum; countersink to this diameter (or slightly over) for a flush head.
+				Inch flat heads are 82°, metric are 90° &mdash; they are not interchangeable in a countersink.</li>
+		</ul>
+	</div>
+
+	<h3 class="pb">Hex Bolts &amp; Nuts</h3>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Inch (ASME B18.2.1 / B18.2.2)</b><table class="reftable output" id="hex_in"></table>
+	</div>
+	<div style="display: inline-block; vertical-align: top; margin: 0 12px;">
+		<b>Metric (ISO 4017 / 4032)</b><table class="reftable output" id="hex_mm"></table>
+	</div>
+	<div class="refnotes">
+		<ul>
+			<li>#4&ndash;#10 rows are machine screw hex nuts. Metric DIN 931/934 wrench sizes differ from ISO for M10, M12 (and M14, M22).</li>
+		</ul>
+	</div>
+
+	<h3>Wrench &amp; Socket Clearance</h3>
+	<table class="reftable output" id="sock"></table>
+	<div class="refnotes">
+		<ul>
+			<li><b>Socket nose OD is typical, not a standard value</b>: brands vary by about &plusmn;10%, thin-wall sockets are smaller and impact sockets larger.
+				Measure your own sockets for tight designs.</li>
+			<li><b>Ctr-to-Wall</b> is the minimum distance from the fastener centerline to an adjacent wall for the tool to fit:
+				socket = nose OD / 2 + 1 mm. Allow more if the wall is taller than the socket nose, because the drive end is often larger.</li>
+			<li><b>Open-end wrench</b> values are rules of thumb (head width ≈ 2.2&times;AF + 3 mm). A 15° offset head needs a
+				30° swing to reach the next flats (60° swing if the wrench can't be flipped).</li>
+			<li>Across corners = AF &times; 1.155 &mdash; the minimum clearance needed just to spin the nut/head itself.</li>
+		</ul>
+	</div>
+</div>
+</body>
+</html>

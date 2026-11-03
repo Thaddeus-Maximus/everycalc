@@ -431,3 +431,27 @@ input[type=checkbox].dropdown:checked ~ div, input[type=checkbox].dropdown:check
   text-anchor: middle;
   cursor: pointer; /* Add a pointer on hover */
 }
+/* ---- Reference table pages (static/*.html, js/reftables.js) ---- */
+.refpage { margin-top: 36px; text-align: center; }
+.refpage h3 { margin: 16px 0 0 0; }
+.reftable { border-collapse: collapse; margin: 8px auto; }
+.reftable th, .reftable td { padding: 2px 8px; text-align: center; border-bottom: 1px solid #ccc; }
+.reftable thead th { font-weight: bold; border-bottom: 2px solid #888; }
+.reftable thead tr.subhead th { font-weight: normal; font-size: 0.85em; }
+.reftable .refunit { font-weight: normal; font-size: 0.8em; }
+.reftable .grp { border-left: 2px solid #888; }
+.reftable tbody tr { cursor: pointer; }
+.reftable tbody tr:hover { background-color: #ffe9a8; }
+.reftable tbody tr.pinned { background-color: #ffc94d; }
+.reftable td.key { font-weight: bold; text-align: left; }
+.reftable td.dim { background-color: #f0f0f0; }
+.reftable td.near, .reftable tr.near { background-color: #a8d8ff; font-weight: bold; }
+.reftable td.sub { color: #888; }
+.reflookup { display: inline-block; padding: 4px 10px; margin-top: 4px; }
+.reflookup input { width: 70px; }
+.refnotes { max-width: 900px; margin: 4px auto 20px auto; text-align: left; font-size: 0.9em; }
+@media print {
+	#topbar, .noprint { display: none !important; }
+	.refpage { margin-top: 0; }
+	.pb { page-break-before: always; }
+}
