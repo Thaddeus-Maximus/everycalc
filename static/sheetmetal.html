@@ -14,20 +14,18 @@ const GA_GALV = {8:.1681,9:.1532,10:.1382,11:.1233,12:.1084,13:.0934,14:.0785,15
 // Stainless: U.S. Standard Gauge (1893).
 const GA_SS = {3:.2500,4:.2344,5:.2188,6:.2031,7:.1875,8:.1719,9:.1563,10:.1406,11:.1250,12:.1094,13:.0938,14:.0781,15:.0703,16:.0625,17:.0563,18:.0500,19:.0438,20:.0375,21:.0344,22:.0313,23:.0281,24:.0250,25:.0219,26:.0188,27:.0172,28:.0156,29:.0141,30:.0125};
 // Aluminum / nonferrous: Brown & Sharpe (= AWG), d = 0.005 * 92^((36-n)/39)
-// Precious-metal sheet (sterling, fine & Argentium silver, karat gold, gold-fill) is also sold by B&S.
+// Also used for copper, brass, bronze, nickel silver, silver and gold sheet.
 const GA_AL = {};
 for (let n = 3; n <= 36; n++) GA_AL[n] = 0.005 * Math.pow(92, (36 - n) / 39);
-const GA_PM = GA_AL;
 
 const MATS = [
 	{name: 'Steel<br><span class="refunit">MSG</span>',            data: GA_STEEL},
-	{name: 'Galvanized<br><span class="refunit">MSG galv.</span>', data: GA_GALV},
+	{name: 'Galvanized<br><span class="refunit">galv. / galvanneal</span>', data: GA_GALV},
 	{name: 'Stainless<br><span class="refunit">US Std.</span>',    data: GA_SS},
-	{name: 'Aluminum<br><span class="refunit">B&amp;S / AWG</span>', data: GA_AL},
-	{name: 'Silver / Gold<br><span class="refunit">B&amp;S / AWG</span>', data: GA_PM},
+	{name: 'Nonferrous<br><span class="refunit">Al, Cu, brass, bronze,<br>Ni silver, Ag, Au &mdash; B&amp;S</span>', data: GA_AL},
 ];
 
-// rows: [gauge, steel_mm, galv_mm, ss_mm, al_mm, pm_mm]
+// rows: [gauge, steel_mm, galv_mm, ss_mm, nonferrous_mm]
 const ROWS = [];
 for (let g = 3; g <= 36; g++) {
 	ROWS.push([g].concat(MATS.map(function(m) { return m.data[g] === undefined ? null : m.data[g] * 25.4; })));
@@ -75,15 +73,16 @@ function render() {
 	<div class="refnotes">
 		<b>Notes</b> &mdash; click a row to pin a highlight on it.
 		<ul>
-			<li><b>Steel</b>: Manufacturers' Standard Gauge for uncoated carbon steel sheet (hot/cold rolled).</li>
-			<li><b>Galvanized</b>: Manufacturers' Standard Gauge for galvanized sheet; values include the zinc coating.</li>
+			<li><b>Steel</b>: Manufacturers' Standard Gauge for uncoated carbon steel sheet (hot/cold rolled, P&amp;O).</li>
+			<li><b>Galvanized</b>: Manufacturers' Standard Gauge for coated steel sheet (galvanized, galvannealed);
+				values include the coating.</li>
 			<li><b>Stainless</b>: U.S. Standard Gauge. Many suppliers instead sell stainless to the steel MSG values
 				(e.g. 16 ga = 0.060" vs. 0.0625") &mdash; confirm with your supplier when it matters.</li>
-			<li><b>Aluminum</b>: Brown &amp; Sharpe (same as AWG). Aluminum is usually ordered by decimal thickness
-				(0.032, 0.040, 0.050, 0.063, 0.080, 0.090, 0.125&hellip;), so specify thickness, not gauge.</li>
-			<li><b>Silver / Gold</b>: Brown &amp; Sharpe, the standard for precious-metal sheet in North America &mdash;
-				sterling (.925), fine (.999) and Argentium silver, karat gold and gold-filled stock alike. Brass, copper,
-				bronze and nickel silver sheet also use B&amp;S. Outside North America it is usually sold in millimeters.</li>
+			<li><b>Nonferrous</b>: Brown &amp; Sharpe (same as AWG) &mdash; aluminum, copper, brass, bronze, nickel silver,
+				and precious-metal sheet (sterling, fine and Argentium silver, karat gold, gold-filled). Aluminum is usually
+				ordered by decimal thickness (0.032, 0.040, 0.050, 0.063, 0.080, 0.090, 0.125&hellip;), copper often by
+				weight (oz/ft&sup2;), and outside North America most nonferrous sheet is sold in millimeters &mdash;
+				specify thickness, not gauge.</li>
 			<li>All values are nominal; mill tolerances apply. Gauge numbers are not comparable across materials.</li>
 		</ul>
 	</div>
