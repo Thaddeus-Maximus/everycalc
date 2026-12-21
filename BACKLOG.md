@@ -1,2 +1,3 @@
 - [x] Update icons to use new color scheme (like keyway icon)
+- [ ] iso fit calculator should show graphically the fit (with bars; zoomed in to the range of tolerances)
 - [ ] 
