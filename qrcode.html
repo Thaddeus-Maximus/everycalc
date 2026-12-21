@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<meta content="utf-8" http-equiv="encoding">
+
+<link rel="stylesheet" href="include/style.css">
+
+<script type="text/javascript" src="js/eclib.js"></script>
+<script type="text/javascript" src="js/export.js"></script>
+<script type="text/javascript" src="js/walkthrough.js"></script>
+<script type="text/javascript" src="js/qrcode.js"></script>
+
+<!-- Export library requires this script tag -->
+<script id="EXP_inputs_frame"></script>
+
+<script type="text/javascript">
+EXP_FN_BASE = 'qrcode';
+
+WALK_STEPS = [
+	{poi: 'qr_text',    desc: 'Type any text or URL here. The QR code updates as you type.', valign: 'bottom'},
+	{poi: 'qr_ecc',     desc: 'Error correction level: low holds more data, high survives more damage.', valign: 'bottom'},
+	{poi: 'qr_scale',   desc: 'Pixels per module for the raster formats (SVG stays vector).', valign: 'bottom'},
+	{poi: 'qr_preview', desc: 'Preview of the generated QR code, including the quiet zone.', valign: 'top', halign: 'center'},
+	{poi: 'dl_png',     desc: 'Download as SVG, 1-bit BMP, JPEG or PNG.', valign: 'top', halign: 'center'}
+];
+
+var lastQR = null, lastScale = 8, lastMargin = 4;
+
+function init() {
+	EC_onload();
+	EXP_onload();
+	EC_setOnInput(function(e) { setError(1); compute(); });
+	EC_setOnKeyUp();
+	compute();
+	WALK_onload();
+}
+
+function compute() {
+	try {
+		let text = document.getElementById('qr_text').value;
+		let ecc  = document.getElementById('qr_ecc').value;
+		let scale = parseInt(document.getElementById('qr_scale').value, 10);
+		let margin = parseInt(document.getElementById('qr_margin').value, 10);
+		if (!text) throw 'Enter text to encode.';
+		if (isNaN(scale) || scale < 1 || scale > 40) throw 'Module size must be 1–40 pixels.';
+		if (isNaN(margin) || margin < 0 || margin > 20) throw 'Quiet zone must be 0–20 modules.';
+
+		lastQR = QR.encode(text, ecc);
+		lastScale = scale;
+		lastMargin = margin;
+
+		document.getElementById('qr_preview').innerHTML = svgMarkup(lastQR, margin, true);
+		document.getElementById('out_version').value = lastQR.version;
+		document.getElementById('out_modules').value = lastQR.size + ' × ' + lastQR.size;
+		document.getElementById('out_bytes').value   = lastQR.byteCount;
+		document.getElementById('out_mask').value    = lastQR.mask;
+		document.getElementById('out_ecc').value     = lastQR.ecc;
+
+		setError(0);
+		EXP_dumpPersistence();
+	} catch(err) {
+		console.log(err);
+		lastQR = null;
+		document.getElementById('qr_preview').innerHTML = '';
+		setError(2, err);
+	}
+}
+
+// SVG markup, optionally with an XML declaration for standalone downloads.
+function svgMarkup(qr, margin, inline) {
+	let n = qr.size + 2 * margin;
+	let path = [];
+	for (let y = 0; y < qr.size; y++) {
+		let x = 0;
+		while (x < qr.size) {
+			if (!qr.modules[y][x]) { x++; continue; }
+			let run = 1;
+			while (x + run < qr.size && qr.modules[y][x + run]) run++;
+			path.push('M' + (x + margin) + ' ' + (y + margin) + 'h' + run + 'v1h-' + run + 'z');
+			x += run;
+		}
+	}
+	return (inline ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n') +
+		'<svg xmlns="http://www.w3.org/2000/svg" width="' + n + '" height="' + n +
+		'" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges">' +
+		'<rect width="' + n + '" height="' + n + '" fill="#fff"/>' +
+		'<path d="' + path.join('') + '" fill="#000"/></svg>';
+}
+
+function baseName() {
+	let d = new Date();
+	let m = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+	return 'qrcode_' + d.getFullYear() + m[d.getMonth()] + d.getDate();
+}
+
+function saveBlob(blob, name) {
+	let url = URL.createObjectURL(blob);
+	let a = document.getElementById('qr_download_frame');
+	a.href = url;
+	a.download = name;
+	a.click();
+	setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+
+function downloadSVG() {
+	if (!lastQR) return;
+	let s = svgMarkup(lastQR, lastMargin, false);
+	saveBlob(new Blob([s], {type: 'image/svg+xml'}), baseName() + '.svg');
+}
+
+function drawCanvas() {
+	let n = lastQR.size + 2 * lastMargin;
+	let px = n * lastScale;
+	let c = document.getElementById('qr_canvas');
+	c.width = px; c.height = px;
+	let ctx = c.getContext('2d');
+	ctx.fillStyle = '#fff';
+	ctx.fillRect(0, 0, px, px);
+	ctx.fillStyle = '#000';
+	for (let y = 0; y < lastQR.size; y++)
+		for (let x = 0; x < lastQR.size; x++)
+			if (lastQR.modules[y][x])
+				ctx.fillRect((x + lastMargin) * lastScale, (y + lastMargin) * lastScale, lastScale, lastScale);
+	return c;
+}
+
+function downloadPNG() {
+	if (!lastQR) return;
+	drawCanvas().toBlob(function(b) { saveBlob(b, baseName() + '.png'); }, 'image/png');
+}
+
+function downloadJPG() {
+	if (!lastQR) return;
+	drawCanvas().toBlob(function(b) { saveBlob(b, baseName() + '.jpg'); }, 'image/jpeg', 0.95);
+}
+
+// 1-bit BMP: 4-byte aligned rows, 2-entry palette (0=black, 1=white), bottom-up.
+function downloadBMP() {
+	if (!lastQR) return;
+	let w = (lastQR.size + 2 * lastMargin) * lastScale;
+	let h = w;
+	let stride = Math.ceil(w / 32) * 4;
+	let pixels = stride * h;
+	let offset = 14 + 40 + 8;
+	let total = offset + pixels;
+	let buf = new ArrayBuffer(total);
+	let u8 = new Uint8Array(buf);
+	let dv = new DataView(buf);
+	let p = 0;
+	function u16(v) { dv.setUint16(p, v, true); p += 2; }
+	function u32(v) { dv.setUint32(p, v, true); p += 4; }
+	function i32(v) { dv.setInt32(p, v, true); p += 4; }
+
+	u8[p++] = 0x42; u8[p++] = 0x4D;      // 'BM'
+	u32(total); u16(0); u16(0); u32(offset);
+	u32(40); i32(w); i32(h); u16(1); u16(1);
+	u32(0); u32(pixels); u32(2835); u32(2835); u32(2); u32(2);
+	u8[p++] = 0; u8[p++] = 0; u8[p++] = 0; u8[p++] = 0;       // black
+	u8[p++] = 255; u8[p++] = 255; u8[p++] = 255; u8[p++] = 0; // white
+
+	u8.fill(0xFF, offset); // default every bit to white (palette index 1)
+	for (let row = 0; row < h; row++) {
+		let srcY = Math.floor((h - 1 - row) / lastScale) - lastMargin;
+		if (srcY < 0 || srcY >= lastQR.size) continue;
+		let rowStart = offset + row * stride;
+		for (let x = 0; x < w; x++) {
+			let srcX = Math.floor(x / lastScale) - lastMargin;
+			if (srcX >= 0 && srcX < lastQR.size && lastQR.modules[srcY][srcX])
+				u8[rowStart + (x >> 3)] &= ~(0x80 >> (x & 7)); // black (palette index 0)
+		}
+	}
+	saveBlob(new Blob([buf], {type: 'image/bmp'}), baseName() + '_1bit.bmp');
+}
+</script>
+
+<style>
+input.wide { width: 320px; }
+input.small { width: 45px; }
+#qr_preview svg { width: 260px; height: 260px; display: block; }
+#qr_preview { min-height: 265px; }
+.buttons button { margin: 3px 4px 3px 0; padding: 4px 8px; }
+.note { color: #777; font-size: 0.85em; }
+</style>
+
+<html>
+<body onload="init()">
+<div id="topbar">
+	<div class="topbar-la selectable" onclick="window.location='./'">EveryCalc</div>
+	<div class="topbar-la" id='topbar_version'></div>
+	<div class="topbar-la" id='topbar_filename'></div>
+	<div class="topbar-ctr" id="topbar_title">QR Code Generator</div>
+	<div class="topbar-ra selectable" id="topbar_status"><span></span><span class='ttt'></span></div>
+	<div class="topbar-ra selectable" onclick="downloadPage();" id="download">Export HTML</div>
+	<div class="topbar-ra selectable" onclick="printPage();">Print</div>
+	<div class="topbar-ra selectable" onclick="WALK_enable();">Tutorial</div>
+	<a id="download_frame" hidden></a>
+	<a id="qr_download_frame" hidden></a>
+</div>
+
+<svg id="walkthrough_overlay" onclick="WALK_nextStep()">
+	<path id="walkthrough_frame"></path>
+	<text id="walkthrough_text"></text>
+	<text id="walkthrough_skip_button" onclick="WALK_disable();">Skip Tutorial</text>
+</svg>
+
+<div class="container" style="float: left;">
+<div style="display: table-row;">
+
+	<!-- ===== INPUT PANEL ===== -->
+	<div class="odd" style="display: table-cell; padding: 8px; vertical-align: top;">
+		<table>
+			<tr>
+				<th class="rowlabel">Text / URL
+					<span class="ttt">Anything you type here is encoded, including UTF-8 text.</span>
+				</th>
+			</tr>
+			<tr>
+				<td colspan="2"><input id="qr_text" class="wide" placeholder="https://..." value="https://thaddeus-maximus.github.io/EveryCalc/"></td>
+			</tr>
+			<tr><td class="note" colspan="2">QR updates as you type — no button needed.</td></tr>
+
+			<tr>
+				<th class="rowlabel">Error Correction
+					<span class="ttt">L: most data, Q: balanced, H: most damage tolerance.</span>
+				</th>
+				<td>
+					<select id="qr_ecc" onchange="compute()">
+						<option value="L">L — Low</option>
+						<option value="M" selected>M — Medium</option>
+						<option value="Q">Q — Quartile</option>
+						<option value="H">H — High</option>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<th class="rowlabel">Module Size
+					<span class="ttt">Pixels per module for PNG/JPEG/BMP. SVG is vector and ignores this.</span>
+				</th>
+				<td><input id="qr_scale" class="small" value="8"> px</td>
+			</tr>
+			<tr>
+				<th class="rowlabel">Quiet Zone
+					<span class="ttt">Blank border around the code, in modules. Scanners need at least 4.</span>
+				</th>
+				<td><input id="qr_margin" class="small" value="4"> modules</td>
+			</tr>
+		</table>
+	</div>
+
+	<!-- ===== OUTPUT PANEL ===== -->
+	<div class="output" style="display: table-cell; padding: 8px; vertical-align: top;">
+		<table>
+			<tr>
+				<th class="rowlabel">Version</th>
+				<td><input id="out_version" class="small" readonly></td>
+				<th class="rowlabel">Modules</th>
+				<td><input id="out_modules" readonly></td>
+			</tr>
+			<tr>
+				<th class="rowlabel">Bytes</th>
+				<td><input id="out_bytes" class="small" readonly></td>
+				<th class="rowlabel">ECC / Mask</th>
+				<td><input id="out_ecc" class="small" readonly></td>
+				<td><input id="out_mask" class="small" readonly></td>
+			</tr>
+		</table>
+		<div id="qr_preview"></div>
+		<div class="buttons">
+			<button id="dl_svg" onclick="downloadSVG()">SVG</button>
+			<button id="dl_bmp" onclick="downloadBMP()">1-bit BMP</button>
+			<button id="dl_jpg" onclick="downloadJPG()">JPG</button>
+			<button id="dl_png" onclick="downloadPNG()">PNG</button>
+		</div>
+		<canvas id="qr_canvas" hidden></canvas>
+	</div>
+
+</div>
+</div>
+</body>
+</html>
