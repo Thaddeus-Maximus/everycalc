@@ -60,23 +60,23 @@
        height="7.1437502"
        width="57.414581"
        id="rect889"
-       style="opacity:0.94;fill:none;stroke:#000000;stroke-width:0.79375;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" />
+       style="opacity:0.94;fill:#d9d9d9;stroke:#000000;stroke-width:0.79375;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1" />
     <rect
-       style="opacity:0.94;fill:none;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+       style="opacity:0.94;fill:#d9d9d9;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
        id="rect889-6"
        width="16.435057"
        height="7.1746392"
        x="34.777264"
        y="280.97733" />
     <rect
-       style="opacity:0.94;fill:none;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+       style="opacity:0.94;fill:#d9d9d9;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
        id="rect889-8"
        width="16.435057"
        height="7.1746392"
        x="54.621014"
        y="280.97733" />
     <rect
-       style="opacity:0.94;fill:none;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+       style="opacity:0.94;fill:#d9d9d9;stroke:#000000;stroke-width:0.76286;stroke-linecap:round;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
        id="rect889-69"
        width="23.049639"
        height="7.1746392"
@@ -88,7 +88,7 @@
        id="path5209"
        inkscape:connector-curvature="0" />
     <path
-       style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="fill:#e8a33d;fill-opacity:1;stroke:#000000;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        d="m 37.18209,272.11295 2.521579,4.29346 2.490674,-4.29346 z"
        id="path5211"
        inkscape:connector-curvature="0"

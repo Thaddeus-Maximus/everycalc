@@ -1,0 +1,2 @@
+- [x] Update icons to use new color scheme (like keyway icon)
+- [ ] 

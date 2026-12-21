@@ -57,7 +57,7 @@
        inkscape:connector-curvature="0"
        id="path5149"
        d="M 44.197477,253.13368 H 18.643909 v 35.98334 H 54.627237 V 268.8601"
-       style="fill:none;stroke:#000000;stroke-width:0.793751;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
+       style="fill:#d9d9d9;stroke:#000000;stroke-width:0.793751;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
     <path
        inkscape:connector-curvature="0"
        id="path5209"
@@ -68,6 +68,6 @@
        inkscape:connector-curvature="0"
        id="path5211"
        d="m 58.609978,260.72882 2.332925,-8.97335 -8.932243,2.37373 z"
-       style="fill:#000000;fill-opacity:1;stroke:#000000;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+       style="fill:#e8a33d;fill-opacity:1;stroke:#000000;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
   </g>
 </svg>

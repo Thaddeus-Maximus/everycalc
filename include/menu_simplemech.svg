@@ -55,19 +55,19 @@
      id="layer1"
      transform="translate(0,-244.08332)">
     <circle
-       style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:0.77441579;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#d9d9d9;fill-opacity:1;stroke:#000000;stroke-width:0.77441579;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="path5017"
        cx="17.197918"
        cy="290.38541"
        r="3.96875" />
     <circle
-       style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:0.77441579;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#d9d9d9;fill-opacity:1;stroke:#000000;stroke-width:0.77441579;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        id="path5017-5"
        cx="56.885418"
        cy="290.38541"
        r="3.96875" />
     <path
-       style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:0.79374999;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#d9d9d9;fill-opacity:1;stroke:#000000;stroke-width:0.79374999;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        d="m 17.920188,272.80101 45.579813,5.67812 v 7.9375 H 10.583333 Z"
        id="rect5034"
        inkscape:connector-curvature="0"
@@ -101,7 +101,7 @@
        inkscape:connector-curvature="0"
        sodipodi:nodetypes="cc" />
     <path
-       style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.26458332px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="fill:#e8a33d;fill-opacity:1;stroke:#000000;stroke-width:0.79375;stroke-width:0.26458332px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        d="m 72.637176,289.46967 v 2.86479 l 2.422932,-1.39888 z"
        id="path5043"
        inkscape:connector-curvature="0" />
@@ -112,7 +112,7 @@
        inkscape:connector-curvature="0"
        sodipodi:nodetypes="cc" />
     <path
-       style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.26458332px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="fill:#e8a33d;fill-opacity:1;stroke:#000000;stroke-width:0.79375;stroke-width:0.26458332px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        d="m 39.80703,252.05941 2.010765,-2.04055 -2.707681,-0.70423 z"
        id="path5043-5"
        inkscape:connector-curvature="0"

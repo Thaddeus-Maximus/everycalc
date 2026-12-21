@@ -61,7 +61,7 @@
      id="layer1"
      transform="translate(0,-244.08332)">
     <path
-       style="fill:none;stroke:#000000;stroke-width:0.79375;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       style="fill:#d9d9d9;stroke:#000000;stroke-width:0.79375;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
        d="m 4.3715086,257.88026 v 35.32278 H 75.003491 V 247.88026 H 20 Z"
        id="path5298"
        inkscape:connector-curvature="0"
