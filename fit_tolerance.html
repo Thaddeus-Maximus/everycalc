@@ -5,6 +5,18 @@
 
 <link rel="stylesheet" href="include/style.css"> 
 
+<style>
+.fit-chart-wrap { clear: both; text-align: center; padding: 2px 0 6px 0; }
+.fit-chart { display: inline-block; background: #fff; border: 1px solid #aaa; }
+.fit-chart text { font-family: "Lexend", "Segoe UI", sans-serif; fill: #222; }
+.fit-chart .chart-title { font-size: 11px; font-weight: bold; }
+.fit-chart .chart-note { font-size: 9px; fill: #555; }
+.fit-chart .chart-rowlabel { font-size: 11px; font-weight: bold; }
+.fit-chart .chart-value { font-size: 9px; }
+.fit-chart .chart-tick { font-size: 9px; fill: #444; }
+.fit-chart .chart-zero { font-size: 9px; font-weight: bold; fill: #333; }
+</style>
+
 <!-- Include relevant libraries -->
 <script type="text/javascript" src="js/eclib.js"></script>
 <script type="text/javascript" src="js/units.js"></script>
@@ -48,12 +60,33 @@
 			poi: 'mode_0',
 			desc: 'The style of output can be selected here.',
 			valign: 'bottom'
+		},{
+			poi: 'fit_chart_0',
+			desc: 'Hole and shaft tolerance bands, zoomed in to the deviation range around nominal.',
+			valign: 'top',
+			halign: 'center'
 		}];
 </script>
 <script type="text/javascript">
 
 	function init() {
 		EC_onload();
+
+		// Exported pages pack dynamic fit inputs into EXP_inputs; rebuild rows before unpacking.
+		if (typeof EXP_inputs !== 'undefined') {
+			let fitIds = Object.keys(EXP_inputs)
+				.filter(k => /^nominal_\d+$/.test(k))
+				.map(k => parseInt(k.slice(8)))
+				.sort((a, b) => a - b);
+			for (let i of fitIds) {
+				addFit({
+					nominal:     EXP_inputs[`nominal_${i}`],
+					class_hole:  EXP_inputs[`class_hole_${i}`],
+					class_shaft: EXP_inputs[`class_shaft_${i}`],
+					mode:        EXP_inputs[`mode_${i}`]
+				});
+			}
+		}
 
 		switch(EXP_onload()) {
 			case 0: // run when nothing loads
@@ -89,6 +122,96 @@
 		    	setError(1);
 		    	compute();
 		    });
+	}
+
+	// --- Graphical fit display: deviation bars zoomed to the tolerance range ---
+	function fmtDeviation(v, places) {
+		return (v > 0 ? '+' : '') + v.toFixed(places);
+	}
+
+	function niceStep(span) {
+		let raw = span / 5;
+		let mag = Math.pow(10, Math.floor(Math.log10(raw)));
+		let norm = raw / mag;
+		let step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+		return step * mag;
+	}
+
+	function drawFitChart(x, holeZone, shaftZone, minInterf, maxInterf) {
+		let svg = document.getElementById(`fit_chart_${x}`);
+		if (!svg) return;
+
+		let unit      = UNIT_MAP.dimension[UNIT_sys];
+		let metric    = UNIT_sys == '0';
+		let h = convertTo(holeZone,  unit);
+		let s = convertTo(shaftZone, unit);
+		let lo = Math.min(0, ...h, ...s);
+		let hi = Math.max(0, ...h, ...s);
+		let span = hi - lo;
+		if (!(span > 0)) { lo = -1; hi = 1; span = 2; }
+		let pad = span * 0.1;
+		lo -= pad;
+		hi += pad;
+		span = hi - lo;
+
+		const W = 700, H = 145, left = 110, right = 24, axisY = 114;
+		const X = v => left + (v - lo) / span * (W - left - right);
+		const step = niceStep(span);
+		const places = Math.min(8, Math.max(metric ? 3 : 5, Math.ceil(-Math.log10(step)) + 1));
+
+		let fitType = maxInterf <= 1e-12 ? 'Clearance'
+		            : minInterf >= -1e-12 ? 'Interference'
+		            : 'Transition';
+		let fitColor = fitType == 'Clearance' ? '#2e7d32'
+		             : fitType == 'Interference' ? '#c62828' : '#b26a00';
+
+		let holeCode  = document.getElementById(`class_hole_${x}`).value;
+		let shaftCode = document.getElementById(`class_shaft_${x}`).value;
+		let nominal   = document.getElementById(`nominal_${x}`).value;
+		let nominalVal = convertTo(getV(`nominal_${x}`), unit);
+		if (isFinite(nominalVal)) nominal = nominalVal.toFixed(metric ? 3 : 5);
+
+		let parts = [];
+		parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`);
+		parts.push(`<text x="10" y="15" class="chart-title" fill="${fitColor}">${fitType}</text>`);
+		parts.push(`<text x="${W - 10}" y="15" text-anchor="end" class="chart-note">nominal ${nominal} [${unit}] · deviation [${unit}]</text>`);
+
+		// Gridlines and tick labels
+		for (let t = Math.ceil(lo / step) * step; t <= hi + step * 1e-6; t += step) {
+			let tx = X(t);
+			let isZero = Math.abs(t) < step * 1e-6;
+			parts.push(`<line x1="${tx}" y1="${isZero ? 24 : 30}" x2="${tx}" y2="${axisY}" stroke="${isZero ? '#333' : '#ddd'}" stroke-width="${isZero ? 1.5 : 1}"/>`);
+			parts.push(`<text x="${tx}" y="${axisY + 14}" text-anchor="middle" class="${isZero ? 'chart-zero' : 'chart-tick'}">${fmtDeviation(Math.abs(t) < step * 1e-6 ? 0 : t, places)}</text>`);
+		}
+		parts.push(`<line x1="${left}" y1="${axisY}" x2="${W - right}" y2="${axisY}" stroke="#333" stroke-width="1"/>`);
+		let zx = X(0);
+		parts.push(`<text x="${Math.min(Math.max(zx, left + 20), W - right - 20)}" y="23" text-anchor="middle" class="chart-zero">0 / nominal</text>`);
+
+		// Tolerance bands for hole and shaft
+		let rows = [
+			{label: `Hole ${holeCode}`,   dev: h, y: 36, fill: '#4a90d9', stroke: '#2b6cb0'},
+			{label: `Shaft ${shaftCode}`, dev: s, y: 74, fill: '#e08a3c', stroke: '#b9601a'}
+		];
+		for (let row of rows) {
+			let x1 = X(Math.min(...row.dev));
+			let x2 = X(Math.max(...row.dev));
+			let w  = Math.max(2, x2 - x1);
+			parts.push(`<text x="${left - 8}" y="${row.y + 15}" text-anchor="end" class="chart-rowlabel">${row.label}</text>`);
+			parts.push(`<rect x="${x1}" y="${row.y}" width="${w}" height="22" fill="${row.fill}" fill-opacity="0.45" stroke="${row.stroke}" stroke-width="1.5"/>`);
+			parts.push(`<line x1="${x1}" y1="${row.y - 3}" x2="${x1}" y2="${row.y + 25}" stroke="${row.stroke}" stroke-width="1.5"/>`);
+			parts.push(`<line x1="${x2}" y1="${row.y - 3}" x2="${x2}" y2="${row.y + 25}" stroke="${row.stroke}" stroke-width="1.5"/>`);
+
+			let label = `${fmtDeviation(Math.min(...row.dev), places)} / ${fmtDeviation(Math.max(...row.dev), places)}`;
+			if (w >= 125) {
+				parts.push(`<text x="${x1 + w / 2}" y="${row.y + 15}" text-anchor="middle" class="chart-value">${label}</text>`);
+			} else if (x2 + 125 < W - right) {
+				parts.push(`<text x="${x2 + 6}" y="${row.y + 15}" text-anchor="start" class="chart-value">${label}</text>`);
+			} else {
+				parts.push(`<text x="${x1 - 6}" y="${row.y + 15}" text-anchor="end" class="chart-value">${label}</text>`);
+			}
+		}
+
+		svg.innerHTML = parts.join('');
 	}
 
 	function compute() {
@@ -143,8 +266,11 @@
 					shaftZone[0]-holeZone[1]
 				];
 
-				setV(`dim_interf_a_${x}`, Math.min(...perms), places, true);
-				setV(`dim_interf_b_${x}`, Math.max(...perms), places, true);
+				let minInterf = Math.min(...perms);
+				let maxInterf = Math.max(...perms);
+				setV(`dim_interf_a_${x}`, minInterf, places, true);
+				setV(`dim_interf_b_${x}`, maxInterf, places, true);
+				drawFitChart(x, holeZone, shaftZone, minInterf, maxInterf);
 
 				// setV(id, value, plages, show_sign)
 			}
@@ -329,7 +455,10 @@
 					<td id="sep_interf_${x}" style='text-align: center' >to</td>
 					<td><input class="dynamic-input" id="dim_interf_b_${x}" readonly  data-unit="dimension" /></td>
 				</tr>
-			</table>`;
+			</table>
+			<div class="fit-chart-wrap">
+				<svg id="fit_chart_${x}" class="fit-chart" viewBox="0 0 700 145" width="700" height="145" role="img"></svg>
+			</div>`;
 		div.style = "width:100%; overflow:hidden;";
 		div.dataset.fit_id = x;
 		div.classList.add(x%2 ? 'even':'odd');
