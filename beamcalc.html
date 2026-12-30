@@ -17,6 +17,7 @@
 
 <!-- Export library requires this script tag -->
 <script id="EXP_inputs_frame" ></script>
+<script id="EXP_assets_frame" ></script>
 
 <script type="text/javascript">
 	EXP_FN_BASE = 'beam'; // this is needed for persistence, too.
@@ -253,6 +254,29 @@
 		jlabel.childNodes[0].nodeValue = exact ? 'Torsion Const. J ' : 'Torsion Const. J * ';
 	}
 
+	function EXP_beforeExport() {
+		var svgs = (typeof EXP_section_svgs !== 'undefined') ? Object.assign({}, EXP_section_svgs) : {};
+		var opts = document.getElementById('section').options;
+		for (var i = 0; i < opts.length; i++) {
+			var s = opts[i].value;
+			if (!svgs[s]) {
+				try {
+					var svgText = readTextFile('include/section_' + s + '.svg');
+					if (svgText) {
+						svgs[s] = EXP_svgToDataUri(svgText);
+					}
+				} catch (e) {
+					// Skip section SVGs that cannot be fetched
+				}
+			}
+		}
+		document.getElementById('EXP_assets_frame').innerHTML = 'EXP_section_svgs=' + JSON.stringify(svgs) + ';';
+		var currentShape = document.getElementById('section').value;
+		if (svgs[currentShape]) {
+			document.getElementById('section_img').src = svgs[currentShape];
+		}
+	}
+
 	function selectShape(disable_recompute) {
 		if(!disable_recompute) setError(1);
 		shape = document.getElementById('section').value;
@@ -262,8 +286,11 @@
 		document.getElementById('rmin').readOnly = true;
 		document.getElementById('J').readOnly = true;
 		document.getElementById('rtors').readOnly = true;
-		if (typeof EXP_inputs == 'undefined')
-			document.getElementById('section_img').src = 'include/section_' + shape + '.svg'; // workaround: only set the image if not exported
+		if (typeof EXP_section_svgs !== 'undefined' && EXP_section_svgs[shape]) {
+			document.getElementById('section_img').src = EXP_section_svgs[shape];
+		} else if (typeof EXP_inputs == 'undefined') {
+			document.getElementById('section_img').src = 'include/section_' + shape + '.svg';
+		}
 		if (shape == 'custom') {
 			document.getElementById('moi').readOnly  = false;
 			document.getElementById('area').readOnly = false;
@@ -1117,7 +1144,7 @@
 	</div>
 	<div class="topbar-ctr" id="topbar_title">Beam Structural Calc</div>
 	<div class="topbar-ra selectable" id="topbar_status"><span></span><span class='ttt'></span></div>
-	<div class="topbar-ra selectable" onclick="document.getElementById('section_img').removeAttribute('src'); downloadPage();" id="download">Export HTML</div>
+	<div class="topbar-ra selectable" onclick="downloadPage();" id="download">Export HTML</div>
 	<div class="topbar-ra selectable" onclick="printPage();">Print</div>
 	<div class="topbar-ra selectable" onclick="WALK_enable();">Tutorial</div>
 	<a id="download_frame" hidden></a>

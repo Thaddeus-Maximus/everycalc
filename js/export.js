@@ -92,6 +92,10 @@ function readTextFile(file) {
 }
 
 
+function EXP_svgToDataUri(svgText) {
+	return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgText)));
+}
+
 function downloadPage() {
 	/*
 	 *	Gathers all referenced files, all inputs, dumps them into tags, and exports the DOM
@@ -109,6 +113,11 @@ function downloadPage() {
 
 	// Pack up all the inputs, dump them into the relevant tag
 	packInputs();
+
+	// Allow pages to inline dynamic assets before serialization
+	if (typeof EXP_beforeExport === 'function') {
+		EXP_beforeExport();
+	}
 
 	// Migrate referenced files into this HTML file
 	head = document.head || document.getElementsByTagName('head')[0];
@@ -135,14 +144,20 @@ function downloadPage() {
 			link.parentElement.removeChild(link);
 		}
 	}
-	/*imgs = document.getElementsByTagName('img');
+	imgs = document.getElementsByTagName('img');
 	for (img of imgs) {
-		if (img.src) {
-			scr = readTextFile(img.src);
-			img.innerHTML = scr;
-			img.removeAttribute('src');
+		var imgSrc = img.getAttribute('src');
+		if (imgSrc && !imgSrc.startsWith('data:') && /\.svg(?:[?#].*)?$/i.test(imgSrc)) {
+			try {
+				scr = readTextFile(imgSrc);
+				if (scr) {
+					img.setAttribute('src', EXP_svgToDataUri(scr));
+				}
+			} catch (e) {
+				// Keep existing src if asset cannot be fetched (e.g., local file:// CORS)
+			}
 		}
-	}*/
+	}
 
 	// Create the download
 	var fileContent = new XMLSerializer().serializeToString(document).decodeHTML();
